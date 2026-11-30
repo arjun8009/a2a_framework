@@ -4,4 +4,5 @@ import os
 def set_api_keys():
     os.environ["OPENAI_API_KEY"] = ""
     os.environ["OSNDG_API_KEY"] = ""
+    os.environ["OPENROUTER_API_KEY"] = ""
     print("Openai and ngd key set successfully")

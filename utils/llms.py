@@ -1,3 +1,5 @@
+import os
+
 from openai import OpenAI
 from langchain_ollama import ChatOllama
 from langchain_core.messages import HumanMessage,SystemMessage
@@ -49,13 +51,13 @@ def create_compatible_prompt_template(llm_instance,messages:list,isthinking:bool
     if not isinstance(llm_instance,ChatOllama):
         if isthinking:
             for i,j in enumerate(messages):
-                if isinstance(j, dict) and j.get("role") == "system":
+                if isinstance(j,dict) and j.get("role") == "system":
                     messages[i]["role"] = "user"
         return messages
     else:
         messages_changed = []
         for i in messages:
-            if isinstance(i, dict) and i.get("role") == "system":
+            if isinstance(i,dict) and i.get("role")=="system":
                 messages_changed.append(SystemMessage(content = i["content"]))
             else:
                 messages_changed.append(HumanMessage(content=i["content"]))
@@ -65,7 +67,7 @@ def create_compatible_prompt_template(llm_instance,messages:list,isthinking:bool
 # Function to run an llm instance can be a langchain instance or an openai instance. Will return output in different formats : structured, messages and tools.
 # Note tools can only be used for openai llms
 
-def run_llm(model_name:str, messages: list, schema:object, tools:object, port=None, additional_args={"temperature":0,"max_tokens":2048, "parallel_tool_calls":True}):
+def run_llm(model_name:str, messages: list, schema:object, tools:object, port=None, additional_args={"temperature":0,"max_tokens":2048, "parallel_tool_calls":True}, source:str="OpenAI"):
     ''' Run the LLM instance with the given prompt.
     Args:
         model name : Name of a model from a choice of approved models current llama3.2, gpt-4 variants and thinking models o1-o3 models
@@ -80,7 +82,7 @@ def run_llm(model_name:str, messages: list, schema:object, tools:object, port=No
         can be a simple response'''
     
     # use default args and add keys of additional args
-    default_args = {"temperature":0,"max_tokens":2048, "parallel_tool_calls":False}
+    default_args = {"temperature":0,"max_tokens":2048, "parallel_tool_calls":True}
     args = {**default_args, **additional_args}
 
     
@@ -89,23 +91,20 @@ def run_llm(model_name:str, messages: list, schema:object, tools:object, port=No
     
     isthinking = False
     print(f"Model chosen {model_name}")
-    if model_name.startswith("Qwen"):
-        
-        llm_instance = OpenAI(base_url=f"http://localhost:{port}/v1", api_key="dummy")
-    
 
-        model_name = llm_instance.models.list().data[0].id
-    elif model_name.startswith("Devstral"):
+    if source == "OpenRouter":
+        llm_instance =  OpenAI(base_url="https://openrouter.ai/api/v1",api_key=os.getenv("OPENROUTER_API_KEY"))
+        [tool.update({"strict": None}) for tool in tools]
+        #tools = [{"type": "function", "function": {k: v for k, v in t.items() if k != "type"}} for t in tools]
 
+    elif source == "local":
         llm_instance = OpenAI(base_url=f"http://localhost:{port}/v1", api_key="dummy")
         model_name = llm_instance.models.list().data[0].id
         
-    elif model_name.startswith("gpt") or model_name.startswith("o"):
+    elif source == "OpenAI":
         llm_instance = OpenAI()
         isthinking = True if model_name.startswith("o") or model_name.startswith("gpt-5") else False
     
-    elif model_name.startswith("llama"):
-        llm_instance = ChatOllama(model=model_name,max_tokens=args["max_tokens"],temperature=args["temperature"])
     else:
         return "LLM model is not supported"
     
@@ -144,13 +143,13 @@ def run_llm(model_name:str, messages: list, schema:object, tools:object, port=No
                 if not isthinking:
                     return openai_llm_instance.responses.create(model = model_name,temperature=args["temperature"],parallel_tool_calls=args["parallel_tool_calls"],input=messages, tools=tools)
                 else:
-                    return openai_llm_instance.responses.create(model = model_name,input=messages,parallel_tool_calls=args["parallel_tool_calls"], tools=tools, reasoning=args.get("reasoning", None), text=args.get("text", None))
+                    return openai_llm_instance.responses.create(model = model_name,input=messages,parallel_tool_calls=args["parallel_tool_calls"], tools=tools, reasoning=args.get("reasoning",None), text=args.get("text",None))
             else:
                 if not isthinking:
                     return openai_llm_instance.chat.completions.create(model = model_name,max_tokens=args["max_tokens"],temperature=args["temperature"],messages=messages).choices[0].message.content
                     
                 else:
-                    return openai_llm_instance.chat.completions.create(model = model_name,messages=messages,reasoning=args.get("reasoning", None), text=args.get("text", None)).choices[0].message.content
+                    return openai_llm_instance.chat.completions.create(model = model_name,messages=messages,reasoning=args.get("reasoning",None), text=args.get("text",None)).choices[0].message.content
 
     
 

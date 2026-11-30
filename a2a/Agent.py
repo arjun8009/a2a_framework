@@ -4,15 +4,12 @@ from a2a.Artifact import Artifact
 from pydantic import BaseModel
 import requests
 import logging
-import joblib
-from a2a.DpoData import DpoDataRaw
-import time
 
 class Agent():
 
     def __init__(self, agent_details:AgentCard, llm_name:str, schema:BaseModel=None, 
                  tools:dict=None, tool_definitions:list=None, additional_args:dict=None, 
-                 available_agents=None, port=None, artifacts_req:Artifact = None, system_instruction:str=None,logger=None):
+                 available_agents=None, port=None, artifacts_req:Artifact = None, system_instruction:str=None,logger=None,source:str="OpenAI"):
         
         ''' Default agent is defined here. It contains an identity of the agent and assigns an llm to control the agent
         args:
@@ -32,6 +29,7 @@ class Agent():
 
         self.agent_identity = agent_details
         self.llm_name = llm_name
+        self.source = source
         self.tools = tools
         self.tool_definitions = tool_definitions
         self.schema = schema
@@ -62,13 +60,11 @@ class Agent():
         if self.artifacts_req:
             messages[-1]["content"] = messages[-1]["content"] + f"\n The data artifacts provided to you are : {[i.name for i in self.artifacts_req]} with descriptions {[i.description for i in self.artifacts_req]}"
 
-        output = run_llm(self.llm_name,messages,self.schema, self.tool_definitions,port=self.port)
-        
+        output = run_llm(self.llm_name,messages,self.schema, self.tool_definitions,port=self.port, source=self.source)
         artifacts = None
         attempts = 0
         query = messages[-1]["content"]
         if hasattr(output,"output"):
-
             while(output.output[-1].type=="function_call" and attempts < 50):
 
                 if self.llm_name.startswith("gpt-5") or self.llm_name.startswith("o"):
@@ -81,16 +77,8 @@ class Agent():
                 if "<HUMAN>" in messages[-1]["output"]:
                     return messages[-1]["output"],None
                 attempts = attempts + 1
-                
-                output = run_llm(self.llm_name,messages,self.schema, self.tool_definitions,port=self.port)
+                output = run_llm(self.llm_name,messages,self.schema, self.tool_definitions,port=self.port, source=self.source)
         self.logger.info(f"Final output of the agent is : {output}")
-
-        if self.agent_identity.agent_name.startswith("host"):
-            messages_complete = messages
-            messages_complete.append(output)
-            data_obj = DpoDataRaw(agent_name=self.agent_identity.agent_name, agent_message_data=messages_complete, agent_system_instruction=self.system_instruction, agent_tool_definitions=self.tool_definitions)
-            joblib.dump(data_obj,f"DPO_dumps/{self.agent_identity.agent_name}_{time.time()}.joblib")
-        
         if hasattr(output,"output_text"):
             return output.output_text,artifacts
         else:
@@ -121,8 +109,8 @@ class Agent():
 
                 self.logger.info(f"Calling tool {call.name} with args : {args}")
                 args["logger"] = self.logger
-                if call.name == "call_osm":
-                    args["osm_name"] = self.agent_identity.agent_name
+                if call.name == "call_os_ngd":
+                    args["ngd_name"] = self.agent_identity.agent_name
                     args["query"] = query
 
                 if call.name == "send_message":

@@ -8,7 +8,7 @@ artifacts/*
 utils/__pycache__/*
 artifacts/*
 frontend/node_modules/*
-osm_data/*
+
 *.html
 evaluation_backup/*
 DPO_dumps/*
