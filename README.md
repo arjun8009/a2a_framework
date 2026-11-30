@@ -58,6 +58,9 @@ os.makedirs("message_store", exist_ok=True)
 ```
 while it has long memory. Queries can take lots of context due to the processing required. Hence it is good to delete memory after 3-5 queries
 
+### Replicating the results
+To replicate the experiments please follow the instructions below
+* Table 2 : Please execute the code in section "Running from the backend only as an API" with your own query
 
 
 
