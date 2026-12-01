@@ -60,9 +60,10 @@ while it has long memory. Queries can take lots of context due to the processing
 
 ### Replicating the results
 To replicate the experiments please follow the instructions below
-* Table 2 : Please execute the code in section "Running from the backend only as an API" with your own query
-* Table 4 and 5 can be replicated by executing code in osmwork.ipynb under the markdown cell "Questions OS phase 1:"
-* Figure 4 can be obtained by running code in osmwork.ipynb under the section "Questions OS phase 1"
-* Figure 5 can be obtained by using the opensource LLM combination in agent frameworks and providing an API key in utils/keys.py
+* Table 2 : Please execute the code in the python notebook osmwork.ipynb under the markdown section "Single Experiment Using OSM"
+* Table 4 and Figure 5 can be replicated by executing code in osmwork.ipynb under the markdown cell "Questions OS phase 1:"
+* Table 5 can be obtained by running code in osmwork.ipynb under the section "Stochasticity Code"
+* Figure 6 can be obtained by running the same code in osmwork.ipynb but using the config file "agent_config_with_human_all_opensource_all.json" and providing an OpenRouter API key in utils/keys.py
+* Fig 1-4 are infographics, not made by code but made in a software called Draw.io
 
 
